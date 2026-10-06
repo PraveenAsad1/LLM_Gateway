@@ -5,17 +5,15 @@ import AdminDashboard from './AdminDashboard'
 import './index.css'
 
 function App() {
-  // Token is kept in memory only (React state), not localStorage,
-  // to reduce XSS token-theft exposure. This means a page refresh
-  // logs the user out — an accepted trade-off for this project;
-  // a production system would use httpOnly cookies instead.
-  const [token, setToken] = useState(null)
-  const [role, setRole] = useState(null)
-  const [username, setUsername] = useState(null)
-  const [apiKey, setApiKey] = useState(null)
+  // Restoring token from localStorage to survive page refreshes
+  const [token, setToken] = useState(localStorage.getItem('jwt_token'))
+  const [role, setRole] = useState(localStorage.getItem('jwt_role'))
+  const [username, setUsername] = useState(localStorage.getItem('jwt_username'))
+  const [apiKey, setApiKey] = useState(localStorage.getItem('jwt_apikey'))
 
   const handleLoginSuccess = (jwtToken) => {
     setToken(jwtToken)
+    localStorage.setItem('jwt_token', jwtToken)
     
     try {
       // Decode JWT to get role, username, apiKey
@@ -29,6 +27,10 @@ function App() {
       setRole(claims.role)
       setUsername(claims.sub)
       setApiKey(claims.apiKey)
+      
+      localStorage.setItem('jwt_role', claims.role)
+      localStorage.setItem('jwt_username', claims.sub)
+      localStorage.setItem('jwt_apikey', claims.apiKey || '')
     } catch (e) {
       console.error("Failed to decode token", e)
     }
@@ -39,6 +41,11 @@ function App() {
     setRole(null)
     setUsername(null)
     setApiKey(null)
+    
+    localStorage.removeItem('jwt_token')
+    localStorage.removeItem('jwt_role')
+    localStorage.removeItem('jwt_username')
+    localStorage.removeItem('jwt_apikey')
   }
 
   if (!token) {

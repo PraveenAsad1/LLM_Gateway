@@ -34,12 +34,20 @@ export default function AdminDashboard({ token }) {
     }
     
     fetchSummary()
+    
+    // Live update every 5 seconds
+    const interval = setInterval(fetchSummary, 5000)
+    return () => clearInterval(interval)
   }, [token])
 
   const handleLookup = (e) => {
     e.preventDefault()
-    if (lookupKey.trim()) {
-      setActiveLookupKey(lookupKey.trim())
+    let key = lookupKey.trim()
+    if (key) {
+      if (key.length === 8 && !key.startsWith('dev-key-')) {
+        key = `dev-key-${key}`
+      }
+      setActiveLookupKey(key)
     }
   }
 
@@ -56,7 +64,7 @@ export default function AdminDashboard({ token }) {
   // Format chart data based on provider breakdown
   const chartData = data.providerBreakdown ? Object.keys(data.providerBreakdown).map(provider => ({
     name: provider,
-    requests: data.providerBreakdown[provider]
+    requests: data.providerBreakdown[provider].count
   })) : []
 
   return (
@@ -65,7 +73,9 @@ export default function AdminDashboard({ token }) {
       
       <div className="stat-grid">
         <StatBlock title="Total System Requests" value={(data.totalRequests || 0).toLocaleString()} />
-        <StatBlock title="Total System Cost" value={`$${(data.totalCost || 0).toFixed(4)}`} />
+        <StatBlock title="Total Input Tokens" value={(data.totalInputTokens || 0).toLocaleString()} />
+        <StatBlock title="Total Output Tokens" value={(data.totalOutputTokens || 0).toLocaleString()} />
+        <StatBlock title="Total System Cost" value={`$${(data.totalCostUsd || 0).toFixed(4)}`} />
       </div>
 
       <div className="chart-container">
@@ -87,7 +97,7 @@ export default function AdminDashboard({ token }) {
                   }}
                   itemStyle={{fontFamily: 'IBM Plex Mono', color: 'var(--color-text)'}}
                 />
-                <Bar dataKey="requests" fill="var(--color-accent)" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="requests" fill="var(--color-accent)" radius={[0, 0, 0, 0]} maxBarSize={60} />
               </BarChart>
             </ResponsiveContainer>
           </div>

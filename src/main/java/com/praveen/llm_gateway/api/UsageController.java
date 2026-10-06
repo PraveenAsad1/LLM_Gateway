@@ -31,8 +31,9 @@ public class UsageController {
         long totalInputTokens = logs.stream().mapToLong(RequestLog::getInputTokens).sum();
         long totalOutputTokens = logs.stream().mapToLong(RequestLog::getOutputTokens).sum();
         double totalCostUsd = logs.stream().mapToDouble(RequestLog::getCostUsd).sum();
+        boolean hasFailover = logs.stream().anyMatch(RequestLog::isWasFailover);
         
-        return new UsageSummary(totalRequests, totalInputTokens, totalOutputTokens, totalCostUsd);
+        return new UsageSummary(totalRequests, totalInputTokens, totalOutputTokens, totalCostUsd, hasFailover);
     }
 
     @GetMapping("/summary")
@@ -42,6 +43,8 @@ public class UsageController {
         List<RequestLog> allLogs = repository.findAll();
         
         long totalRequests = allLogs.size();
+        long totalInputTokens = allLogs.stream().mapToLong(RequestLog::getInputTokens).sum();
+        long totalOutputTokens = allLogs.stream().mapToLong(RequestLog::getOutputTokens).sum();
         double totalCostUsd = allLogs.stream().mapToDouble(RequestLog::getCostUsd).sum();
         
         Map<String, ProviderStats> providerBreakdown = allLogs.stream()
@@ -54,10 +57,10 @@ public class UsageController {
                 })
             ));
             
-        return new GlobalUsageSummary(totalRequests, totalCostUsd, providerBreakdown);
+        return new GlobalUsageSummary(totalRequests, totalInputTokens, totalOutputTokens, totalCostUsd, providerBreakdown);
     }
 
-    public record UsageSummary(long totalRequests, long totalInputTokens, long totalOutputTokens, double totalCostUsd) {}
+    public record UsageSummary(long totalRequests, long totalInputTokens, long totalOutputTokens, double totalCostUsd, boolean hasFailover) {}
     public record ProviderStats(long count, double costUsd) {}
-    public record GlobalUsageSummary(long totalRequests, double totalCostUsd, Map<String, ProviderStats> providerBreakdown) {}
+    public record GlobalUsageSummary(long totalRequests, long totalInputTokens, long totalOutputTokens, double totalCostUsd, Map<String, ProviderStats> providerBreakdown) {}
 }

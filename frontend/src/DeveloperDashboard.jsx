@@ -30,6 +30,10 @@ export default function DeveloperDashboard({ token, apiKey }) {
     
     if (apiKey) {
       fetchData()
+      
+      // Live update every 5 seconds
+      const interval = setInterval(fetchData, 5000)
+      return () => clearInterval(interval)
     }
   }, [apiKey, token])
 
@@ -44,11 +48,11 @@ export default function DeveloperDashboard({ token, apiKey }) {
   if (!data) return null
   
   // Calculate aggregate stats for the developer
-  const totalRequests = data.requests ? data.requests.length : 0
-  const totalCost = data.requests ? data.requests.reduce((sum, req) => sum + (req.cost || 0), 0) : 0
-  const totalInputTokens = data.requests ? data.requests.reduce((sum, req) => sum + (req.inputTokens || 0), 0) : 0
-  const totalOutputTokens = data.requests ? data.requests.reduce((sum, req) => sum + (req.outputTokens || 0), 0) : 0
-  const hasFailover = data.requests ? data.requests.some(req => req.wasFailover) : false
+  const totalRequests = data.totalRequests || 0
+  const totalCost = data.totalCostUsd || 0
+  const totalInputTokens = data.totalInputTokens || 0
+  const totalOutputTokens = data.totalOutputTokens || 0
+  const hasFailover = data.hasFailover || false
 
   return (
     <div className="container" style={{animation: 'fadeIn 0.3s ease-in-out'}}>

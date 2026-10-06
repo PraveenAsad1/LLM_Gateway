@@ -36,16 +36,19 @@ public class DataSeeder implements CommandLineRunner {
             System.out.println("Admin password reset to: admin123");
         }
 
-        if (userRepository.findByUsername("developer").isEmpty()) {
-            String devApiKey = "dev-key-" + UUID.randomUUID().toString().substring(0, 8);
-            User dev = new User("developer", passwordEncoder.encode("dev123"), Role.DEVELOPER, devApiKey);
-            userRepository.save(dev);
-            System.out.println("Seeded developer user — password: dev123 (DEV/DEMO ONLY) — apiKey: " + devApiKey);
-        } else {
-            User dev = userRepository.findByUsername("developer").get();
-            dev.setPasswordHash(passwordEncoder.encode("dev123"));
-            userRepository.save(dev);
-            System.out.println("Developer password reset to: dev123");
+        String[] teams = {"developer", "marketing", "testing", "other"};
+        for (String team : teams) {
+            if (userRepository.findByUsername(team).isEmpty()) {
+                String devApiKey = team + "-key-" + UUID.randomUUID().toString().substring(0, 8);
+                User dev = new User(team, passwordEncoder.encode(team + "123"), Role.DEVELOPER, devApiKey);
+                userRepository.save(dev);
+                System.out.println("Seeded " + team + " user — password: " + team + "123 (DEV/DEMO ONLY) — apiKey: " + devApiKey);
+            } else {
+                User dev = userRepository.findByUsername(team).get();
+                dev.setPasswordHash(passwordEncoder.encode(team + "123"));
+                userRepository.save(dev);
+                System.out.println(team + " password reset to: " + team + "123");
+            }
         }
     }
 }
