@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import StatBlock from './StatBlock'
+import RecentLogsTable from './RecentLogsTable'
 
-export default function DeveloperDashboard({ token, apiKey }) {
+export default function DeveloperDashboard({ token, apiKey, department, team, showLogs = true }) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -56,7 +57,14 @@ export default function DeveloperDashboard({ token, apiKey }) {
 
   return (
     <div className="container" style={{animation: 'fadeIn 0.3s ease-in-out'}}>
-      <h2 style={{marginBottom: '2rem'}}>Usage Overview</h2>
+      <h2 style={{marginBottom: department || team ? '0.5rem' : '2rem'}}>Usage Overview</h2>
+      {(department || team) && (
+        <div style={{marginBottom: '2rem', color: 'var(--color-text-muted)', fontSize: '0.9rem'}}>
+          {department && <>Department: <span className="mono">{department}</span></>}
+          {department && team && ' · '}
+          {team && <>Team: <span className="mono">{team}</span></>}
+        </div>
+      )}
       
       <div className="stat-grid">
         <StatBlock title="Total Requests" value={totalRequests.toLocaleString()} showFailover={hasFailover} />
@@ -64,6 +72,8 @@ export default function DeveloperDashboard({ token, apiKey }) {
         <StatBlock title="Input Tokens" value={totalInputTokens.toLocaleString()} />
         <StatBlock title="Output Tokens" value={totalOutputTokens.toLocaleString()} />
       </div>
+
+      {showLogs && <RecentLogsTable token={token} />}
     </div>
   )
 }

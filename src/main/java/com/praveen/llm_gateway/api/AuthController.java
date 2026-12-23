@@ -35,7 +35,9 @@ public class AuthController {
         if (userOpt.isPresent()) {
             User user = userOpt.get();
             if (passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-                String token = jwtService.generateToken(user.getUsername(), user.getRole().name(), user.getApiKey());
+                String department = user.getDepartment() != null ? user.getDepartment().getName() : null;
+                String team = user.getTeam() != null ? user.getTeam().getName() : null;
+                String token = jwtService.generateToken(user.getUsername(), user.getRole().name(), user.getApiKey(), department, team);
                 return ResponseEntity.ok(new LoginResponse(token));
             }
         }

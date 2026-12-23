@@ -7,10 +7,9 @@ This is a backend engineering portfolio project — built to demonstrate distrib
 ---
 
 ## 🎨 Web Dashboard
-The gateway comes with a premium, glassmorphism-styled dashboard served directly from Spring Boot. 
-- **Admin View**: See global usage, total requests, and a real-time **Chart.js Doughnut Chart** breaking down provider distribution.
-- **Developer View**: See personal token usage and estimated costs.
-- **Live Chat**: Send prompts directly through the browser.
+The project currently has two dashboards:
+- **React + Vite Dashboard (`frontend/`)**: Modern analytics UI built with React and Recharts, with 5-second live polling, `localStorage` JWT persistence, Admin global overview + provider bar chart + API key lookup, and Developer personal usage view. Proxies `/api` to `http://localhost:8081`.
+- **Legacy Static Dashboard (`src/main/resources/static/`)**: Glassmorphism HTML/CSS/JS UI with Chart.js and live chat, still served directly from Spring Boot at `http://localhost:8081/`.
 
 ---
 
@@ -50,13 +49,14 @@ flowchart TD
 
 | Feature                        | Details                                                                                      |
 | ------------------------------ | -------------------------------------------------------------------------------------------- |
-| **Web Dashboard**              | Modern HTML/CSS/JS frontend for chat, login, and visual analytics (Chart.js)                 |
-| **Authentication (JWT)**       | Stateless JWT security guarding the `/api/usage` and `/api/chat` endpoints                   |
+| **Web Dashboards**             | React + Vite + Recharts dashboard (`frontend/`) with live polling, plus legacy static UI     |
+| **Authentication (JWT)**       | Stateless JWT security guarding `/api/usage/**` (`ADMIN` and `DEVELOPER` roles)              |
 | **Failover routing**           | Automatically retries backup provider when primary fails or hits rate limits                 |
+| **Provider flexibility**       | Wires Groq (primary) and Anthropic (backup), with `OpenAiProvider` fallback when configured  |
 | **Circuit Breaking**           | `Resilience4j` prevents cascading failures when a provider goes down                         |
 | **Token-bucket rate limiting** | Per-API-key request throttling                                                               |
 | **Database Persistence**       | PostgreSQL (Neon) integration via Spring Data JPA for users and request logs                 |
-| **Cost Tracking**              | Asynchronous logging of prompt/completion tokens and exact USD cost calculations             |
+| **Cost Tracking**              | Async logging with per-provider/model token pricing (`ModelPricing`) and SQL aggregation     |
 
 ---
 
@@ -95,11 +95,18 @@ set -a; source .env; set +a; ./mvnw spring-boot:run
 The server starts on **http://localhost:8081**.
 On first boot, it will automatically connect to your Neon database, create the necessary tables, and seed two users.
 
-### 3. Access the Dashboard
-Open your web browser and go to **http://localhost:8081/**.
-Log in using the hardcoded demo credentials:
+### 3. Run the React Dashboard (optional)
+```bash
+cd frontend && npm install && npm run dev
+```
+
+### 4. Access the Dashboards
+- React Dashboard: Vite dev server URL (proxies `/api` to `http://localhost:8081`)
+- Legacy Static Dashboard: **http://localhost:8081/**
+
+Log in using the seeded demo credentials (dev/demo only — passwords reset on startup):
 - **Admin**: `admin` / `admin123`
-- **Developer**: `developer` / `dev123`
+- **Teams (`DEVELOPER` role)**: `developer` / `developer123`, `marketing` / `marketing123`, `testing` / `testing123`, `other` / `other123`
 
 ---
 
@@ -126,5 +133,5 @@ gateway.groq.model=qwen/qwen3.8-27b
 - **Backend**: Spring Boot 4, Spring Security, Spring Data JPA
 - **Database**: PostgreSQL (Neon) via HikariCP
 - **Resilience**: Resilience4j (Circuit Breaker)
-- **Frontend**: HTML5, Vanilla CSS (Glassmorphism), Chart.js
+- **Frontend**: React 18, Vite, Recharts (`frontend/`), plus legacy Vanilla HTML/CSS + Chart.js
 - **Auth**: io.jsonwebtoken (jjwt)

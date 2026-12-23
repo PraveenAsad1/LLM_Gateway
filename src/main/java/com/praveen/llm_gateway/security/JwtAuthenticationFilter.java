@@ -35,10 +35,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String username = claims.getSubject();
                 String role = claims.get("role", String.class);
                 String apiKey = claims.get("apiKey", String.class);
+                String department = claims.get("department", String.class);
+                String team = claims.get("team", String.class);
                 
                 if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            new AuthenticatedUser(username, role, apiKey),
+                            new AuthenticatedUser(username, role, apiKey, department, team),
                             null,
                             Collections.singleton(new SimpleGrantedAuthority("ROLE_" + role))
                     );

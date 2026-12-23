@@ -45,23 +45,37 @@ public class ProviderConfig {
 
     @Bean
     public LlmProvider primaryProvider() {
-        if (groqKey != null && !groqKey.isBlank()) {
+        if (hasKey(groqKey)) {
             log.info("[ProviderConfig] Primary provider: Groq (model={})", groqModel);
             return new com.praveen.llm_gateway.provider.GroqProvider(groqBaseUrl, groqKey, groqModel,
                     Duration.ofSeconds(groqTimeout));
         }
-        log.warn("[ProviderConfig] GROQ_API_KEY not set — primary provider uses mock");
+        if (hasKey(openAiKey)) {
+            log.info("[ProviderConfig] GROQ_API_KEY not set — Primary provider: OpenAI (model={})", openAiModel);
+            return new OpenAiProvider(openAiBaseUrl, openAiKey, openAiModel,
+                    Duration.ofSeconds(openAiTimeout));
+        }
+        log.warn("[ProviderConfig] GROQ_API_KEY and OPENAI_API_KEY not set — primary provider uses mock");
         return new MockLlmProvider("groq-mock", false);
     }
 
     @Bean
     public LlmProvider backupProvider() {
-        if (anthropicKey != null && !anthropicKey.isBlank()) {
+        if (hasKey(anthropicKey)) {
             log.info("[ProviderConfig] Backup provider: Anthropic (model={})", anthropicModel);
             return new AnthropicProvider(anthropicBaseUrl, anthropicKey, anthropicModel,
                     anthropicVersion, Duration.ofSeconds(anthropicTimeout));
         }
+        if (hasKey(openAiKey) && hasKey(groqKey)) {
+            log.info("[ProviderConfig] ANTHROPIC_API_KEY not set — Backup provider: OpenAI (model={})", openAiModel);
+            return new OpenAiProvider(openAiBaseUrl, openAiKey, openAiModel,
+                    Duration.ofSeconds(openAiTimeout));
+        }
         log.warn("[ProviderConfig] ANTHROPIC_API_KEY not set — backup provider uses mock");
         return new MockLlmProvider("anthropic-mock", false);
+    }
+
+    private static boolean hasKey(String key) {
+        return key != null && !key.isBlank();
     }
 }

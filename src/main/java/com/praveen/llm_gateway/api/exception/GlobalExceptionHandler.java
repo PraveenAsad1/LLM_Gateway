@@ -2,6 +2,7 @@ package com.praveen.llm_gateway.api.exception;
 
 import com.praveen.llm_gateway.provider.ProviderUnavailableException;
 import com.praveen.llm_gateway.ratelimit.RateLimitExceededException;
+import com.praveen.llm_gateway.service.BudgetExceededException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -35,6 +36,15 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(
                 "Too Many Requests",
                 "Rate limit exceeded. Please slow down and try again shortly."
+        );
+        return new ResponseEntity<>(error, HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    @ExceptionHandler(BudgetExceededException.class)
+    public ResponseEntity<ErrorResponse> handleBudgetExceeded(BudgetExceededException ex) {
+        ErrorResponse error = new ErrorResponse(
+                "Budget Exceeded",
+                ex.getReason() != null ? ex.getReason() : "Monthly budget exceeded."
         );
         return new ResponseEntity<>(error, HttpStatus.TOO_MANY_REQUESTS);
     }

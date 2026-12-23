@@ -22,6 +22,8 @@ public class RequestLog {
     private long successfulCallLatencyMs;
     private long totalLatencyMs;
     private boolean wasFailover;
+    private String department;
+    private String team;
     private Instant createdAt;
 
     public RequestLog() {
@@ -52,6 +54,8 @@ public class RequestLog {
     public long getSuccessfulCallLatencyMs() { return successfulCallLatencyMs; }
     public long getTotalLatencyMs() { return totalLatencyMs; }
     public boolean isWasFailover() { return wasFailover; }
+    public String getDepartment() { return department; }
+    public String getTeam() { return team; }
     public Instant getCreatedAt() { return createdAt; }
     
     public void setApiKey(String apiKey) { this.apiKey = apiKey; }
@@ -62,4 +66,6 @@ public class RequestLog {
     public void setSuccessfulCallLatencyMs(long successfulCallLatencyMs) { this.successfulCallLatencyMs = successfulCallLatencyMs; }
     public void setTotalLatencyMs(long totalLatencyMs) { this.totalLatencyMs = totalLatencyMs; }
     public void setWasFailover(boolean wasFailover) { this.wasFailover = wasFailover; }
+    public void setDepartment(String department) { this.department = department; }
+    public void setTeam(String team) { this.team = team; }
 }

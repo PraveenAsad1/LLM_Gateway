@@ -6,6 +6,7 @@ import com.praveen.llm_gateway.model.RequestLog;
 import com.praveen.llm_gateway.provider.LlmProvider;
 import com.praveen.llm_gateway.provider.ProviderUnavailableException;
 import com.praveen.llm_gateway.service.CostTrackingService;
+import com.praveen.llm_gateway.service.ModelPricing;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
+import java.util.List;
 
 @Component
 public class FailoverRouter {
@@ -53,7 +55,7 @@ public class FailoverRouter {
             GatewayResponse response = primaryCircuitBreaker.executeSupplier(() -> primary.call(request));
             long successfulCallLatencyMs = System.currentTimeMillis() - primaryStartTime;
             long totalLatencyMs = System.currentTimeMillis() - requestStartTime;
-            double costUsd = calculateCost(response.promptTokens(), response.completionTokens());
+            double costUsd = ModelPricing.calculateCost(response.providerUsed(), response.promptTokens(), response.completionTokens());
             
             costTrackingService.logRequestAsync(new RequestLog(
                     request.apiKey(), response.providerUsed(), response.promptTokens(), response.completionTokens(), costUsd, successfulCallLatencyMs, totalLatencyMs, false
@@ -68,7 +70,7 @@ public class FailoverRouter {
                 GatewayResponse backupResponse = backupCircuitBreaker.executeSupplier(() -> backup.call(request));
                 long successfulCallLatencyMs = System.currentTimeMillis() - backupStartTime;
                 long totalLatencyMs = System.currentTimeMillis() - requestStartTime;
-                double costUsd = calculateCost(backupResponse.promptTokens(), backupResponse.completionTokens());
+                double costUsd = ModelPricing.calculateCost(backupResponse.providerUsed(), backupResponse.promptTokens(), backupResponse.completionTokens());
                 
                 costTrackingService.logRequestAsync(new RequestLog(
                         request.apiKey(), backupResponse.providerUsed(), backupResponse.promptTokens(), backupResponse.completionTokens(), costUsd, successfulCallLatencyMs, totalLatencyMs, true
@@ -83,9 +85,27 @@ public class FailoverRouter {
             }
         }
     }
-    
-    private double calculateCost(int inputTokens, int outputTokens) {
-        // Simple dummy cost calculation for now
-        return (inputTokens * 0.0001) + (outputTokens * 0.0002);
+
+    public record ProviderStatus(String role, String type, String circuitState, float failureRate, int bufferedCalls, boolean isMock) {}
+
+    public List<ProviderStatus> getProviderStatuses() {
+        return List.of(
+                buildStatus("primary", primary, primaryCircuitBreaker),
+                buildStatus("backup", backup, backupCircuitBreaker)
+        );
+    }
+
+    private ProviderStatus buildStatus(String role, LlmProvider provider, CircuitBreaker cb) {
+        String className = provider.getClass().getSimpleName();
+        boolean isMock = className.contains("Mock");
+        CircuitBreaker.Metrics metrics = cb.getMetrics();
+        return new ProviderStatus(
+                role,
+                className,
+                cb.getState().name(),
+                metrics.getFailureRate(),
+                metrics.getNumberOfBufferedCalls(),
+                isMock
+        );
     }
 }
